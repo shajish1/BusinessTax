@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tax Tracker">
+<meta name="theme-color" content="#0F4C35">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Amway Tax Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--g:#0F4C35;--gl:#E1F5EE;--border:#e0e0e0;--bg:#f5f5f5;--card:#fff;--text:#1a1a1a;--muted:#666;--hint:#999;--danger:#c0392b}
+@media(prefers-color-scheme:dark){:root{--border:#2a2a2a;--bg:#111;--card:#1c1c1c;--text:#f0f0f0;--muted:#aaa;--hint:#555}}
+html,body{width:100%;min-height:100%;overflow-x:hidden;background:var(--bg)}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;color:var(--text);padding-bottom:90px}
+
+/* NAV */
+.nav{background:var(--g);display:flex;width:100%;padding:8px 0 12px;position:sticky;top:0;z-index:100}
+.ni{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;border:none;background:transparent;padding:6px 2px;min-height:52px}
+.ni svg{width:24px;height:24px;stroke:rgba(255,255,255,0.4);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ni span{font-size:10px;color:rgba(255,255,255,0.4);white-space:nowrap}
+.ni.on svg,.ni.on span{stroke:#fff;color:#fff}
+
+/* PAGES */
+.pg{display:none;padding:16px}.pg.on{display:block}
+.phdr{font-size:20px;font-weight:700;color:var(--text);margin-bottom:16px}
+
+/* CARDS */
+.card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:14px;border:1px solid var(--border)}
+.ct{font-size:15px;font-weight:700;color:var(--text);margin-bottom:12px}
+
+/* STAT GRID */
+.sg{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+.sc{background:var(--bg);border-radius:10px;padding:14px}
+.sl{font-size:12px;color:var(--muted);margin-bottom:4px}
+.sv{font-size:22px;font-weight:700;word-break:break-all}
+.sv.gn{color:#1E6B3C}.sv.rd{color:var(--danger)}
+
+/* FORMS */
+.fg{margin-bottom:14px}
+.fg label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px;font-weight:600}
+.fr{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+input[type=text],input[type=number],input[type=date],input[type=url],input[type=password],select,textarea{
+  width:100%;border-radius:10px;font-size:16px;padding:12px 14px;
+  border:1.5px solid var(--border);background:var(--card);color:var(--text);
+  -webkit-appearance:none;min-height:48px;display:block;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  transition:border-color 0.15s;
+}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--g)}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' fill='none' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+
+/* BUTTONS */
+.btn{width:100%;padding:15px;background:var(--g);color:#fff;border:none;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;margin-top:8px;min-height:52px;transition:opacity 0.15s;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+.btn:active{opacity:0.85}
+.btn-o{background:transparent;color:var(--g);border:2px solid var(--g);margin-top:10px}
+.btn-r{background:#c0392b;margin-top:10px}
+.btn-sm{width:auto;padding:10px 20px;min-height:44px;font-size:14px}
+
+/* TYPE GRID */
+.tg{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
+.tb{padding:16px 8px;border-radius:12px;border:2px solid var(--border);background:transparent;cursor:pointer;text-align:center;min-height:82px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;transition:all 0.15s}
+.tb svg{width:26px;height:26px;stroke:var(--muted);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tb span{font-size:13px;color:var(--muted);font-weight:600}
+.tb.on{border-color:var(--g);background:var(--gl)}.tb.on svg{stroke:var(--g)}.tb.on span{color:var(--g)}
+
+/* ENTRIES */
+.ent{display:flex;align-items:center;padding:13px 0;border-bottom:1px solid var(--border)}
+.ent:last-child{border-bottom:none}
+.ei{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-right:12px}
+.ei svg{width:18px;height:18px;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.eb{flex:1;min-width:0}
+.etl{font-size:14px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.esb{font-size:12px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.er{flex-shrink:0;margin-left:8px;text-align:right}
+.ea{font-size:14px;font-weight:700;white-space:nowrap}
+.edel{font-size:22px;color:var(--hint);cursor:pointer;padding:4px 8px;flex-shrink:0;min-width:36px;text-align:center}
+
+/* PROGRESS */
+.pb{background:var(--bg);border-radius:4px;height:7px;margin-top:6px;overflow:hidden}
+.pbf{height:100%;border-radius:4px;background:var(--g);transition:width 0.4s}.pbf.lo{background:#BA7517}
+
+/* MISC */
+.cn{font-size:12px;color:var(--g);margin-top:6px;font-style:italic;min-height:18px;font-weight:500}
+.wnote{font-size:12px;color:var(--danger);margin-top:8px;padding:10px 12px;background:#FCEBEB;border-radius:8px}
+.inote{font-size:12px;color:var(--muted);margin-top:-8px;margin-bottom:12px;line-height:1.5}
+.frow{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;margin-bottom:14px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.frow::-webkit-scrollbar{display:none}
+.fp{flex-shrink:0;padding:9px 18px;border-radius:22px;border:1.5px solid var(--border);font-size:14px;cursor:pointer;background:transparent;color:var(--muted);min-height:40px;white-space:nowrap;font-weight:500;transition:all 0.15s;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+.fp.on{background:var(--g);color:#fff;border-color:var(--g)}
+
+.uz{border:2px dashed var(--border);border-radius:14px;padding:2.5rem 1rem;text-align:center;cursor:pointer}
+.uz svg{width:36px;height:36px;stroke:var(--muted);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin:0 auto 12px;display:block}
+
+.aibox{background:var(--gl);border-radius:12px;padding:16px;margin-top:14px}
+.ait{font-size:14px;color:#085041;font-weight:700;margin-bottom:14px}
+
+.spin{width:30px;height:30px;border:3px solid var(--gl);border-top-color:var(--g);border-radius:50%;animation:sp 0.7s linear infinite;margin:24px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+.tr{display:flex;gap:12px;padding:13px 0;border-bottom:1px solid var(--border);align-items:flex-start}
+.tr:last-child{border-bottom:none}
+.td{width:38px;height:38px;border-radius:9px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;text-align:center;line-height:1.2}
+.tt{font-size:14px;font-weight:600;color:var(--text);margin-bottom:3px}
+.tx{font-size:13px;color:var(--muted);line-height:1.6}
+
+.wc{display:flex;align-items:flex-start;gap:12px;padding:13px 0;border-bottom:1px solid var(--border);cursor:pointer;min-height:48px}
+.wc:last-child{border-bottom:none}
+.cb{width:24px;height:24px;border-radius:7px;border:2px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;margin-top:1px;transition:all 0.15s}
+.cb.ck{background:var(--g);border-color:var(--g)}
+.cb.ck svg{display:block}.cb svg{display:none;width:13px;height:13px;stroke:#fff;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.wct{font-size:15px;color:var(--text);line-height:1.5;flex:1}
+.wct.dk{color:var(--muted);text-decoration:line-through}
+
+.empty{text-align:center;padding:36px 16px;color:var(--muted);font-size:14px;line-height:1.7}
+.suc{text-align:center;padding:32px 16px}
+.sic{width:56px;height:56px;background:var(--gl);border-radius:50%;margin:0 auto 12px;display:flex;align-items:center;justify-content:center}
+.sic svg{width:28px;height:28px;stroke:var(--g);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.ip{width:100%;border-radius:12px;margin:12px 0;max-height:220px;object-fit:cover;display:block}
+.banner{background:var(--gl);border-radius:12px;padding:14px;border:1px solid #9FE1CB;font-size:13px;color:#085041;line-height:1.7}
+
+/* SYNC STATUS */
+.sync-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:10px;margin-bottom:14px;font-size:13px;font-weight:500}
+.sync-bar.ok{background:#EAF3DE;color:#27500A}
+.sync-bar.off{background:#FAEEDA;color:#633806}
+.sync-bar.err{background:#FCEBEB;color:#791F1F}
+.sync-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.sync-bar.ok .sync-dot{background:#27500A}
+.sync-bar.off .sync-dot{background:#633806}
+.sync-bar.err .sync-dot{background:#791F1F}
+
+/* SETTINGS */
+.set-row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border)}
+.set-row:last-child{border-bottom:none}
+.set-label{font-size:14px;font-weight:600;color:var(--text)}
+.set-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.badge{display:inline-block;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:600}
+.badge-g{background:#EAF3DE;color:#27500A}
+.badge-a{background:#FAEEDA;color:#633806}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <button class="ni on" onclick="goTo('home',this)">
+    <svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg>
+    <span>Home</span>
+  </button>
+  <button class="ni" onclick="goTo('add',this)">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+    <span>Add</span>
+  </button>
+  <button class="ni" onclick="goTo('history',this)">
+    <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+    <span>History</span>
+  </button>
+  <button class="ni" onclick="goTo('scan',this)">
+    <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M9 5V3h6v2"/></svg>
+    <span>Scan</span>
+  </button>
+  <button class="ni" onclick="goTo('guide',this)">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+    <span>Guide</span>
+  </button>
+  <button class="ni" onclick="goTo('settings',this)">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+    <span>Settings</span>
+  </button>
+</nav>
+
+<!-- HOME -->
+<div class="pg on" id="pg-home">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+    <div class="phdr" style="margin:0">FY 2024–25</div>
+    <div style="font-size:13px;color:var(--muted)" id="fy-days"></div>
+  </div>
+  <div id="sync-status"></div>
+  <div class="sg">
+    <div class="sc"><div class="sl">Total income</div><div class="sv gn" id="h-inc">$0.00</div></div>
+    <div class="sc"><div class="sl">Deductions</div><div class="sv" id="h-ded">$0.00</div></div>
+    <div class="sc"><div class="sl">Net profit/loss</div><div class="sv" id="h-net">$0.00</div></div>
+    <div class="sc"><div class="sl">Est. tax (30%)</div><div class="sv" id="h-tax">$0.00</div></div>
+  </div>
+  <div class="card"><div class="ct">Deduction targets</div><div id="ded-prog"></div></div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div class="ct" style="margin:0">Recent entries</div>
+      <div style="font-size:14px;color:var(--g);cursor:pointer;padding:4px" onclick="goTo('history',document.querySelectorAll('.ni')[2])">See all</div>
+    </div>
+    <div id="h-recent"></div>
+  </div>
+  <div class="banner">
+    <strong>Tax return due:</strong> 31 Oct 2025 (self-lodge) or 15 May 2026 (tax agent).<br>
+    Receipts over $82.50 need originals. Keep records 5 years.
+  </div>
+</div>
+
+<!-- ADD -->
+<div class="pg" id="pg-add">
+  <div class="phdr">Add entry</div>
+  <div class="tg">
+    <button class="tb" onclick="selType('income',this)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg><span>Income</span></button>
+    <button class="tb" onclick="selType('sampling',this)"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 3v4M8 3v4"/></svg><span>Sampling</span></button>
+    <button class="tb" onclick="selType('homeoffice',this)"><svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg><span>Home office</span></button>
+    <button class="tb" onclick="selType('travel',this)"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg><span>Travel</span></button>
+    <button class="tb" onclick="selType('meals',this)"><svg viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8zM6 1v7M10 1v7M14 1v7"/></svg><span>Meals</span></button>
+    <button class="tb" onclick="selType('other',this)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg><span>Other</span></button>
+  </div>
+  <div id="form-area"></div>
+</div>
+
+<!-- HISTORY -->
+<div class="pg" id="pg-history">
+  <div class="phdr">History</div>
+  <div class="frow">
+    <button class="fp on" onclick="setFilter('all',this)">All</button>
+    <button class="fp" onclick="setFilter('income',this)">Income</button>
+    <button class="fp" onclick="setFilter('sampling',this)">Sampling</button>
+    <button class="fp" onclick="setFilter('homeoffice',this)">Home office</button>
+    <button class="fp" onclick="setFilter('travel',this)">Travel</button>
+    <button class="fp" onclick="setFilter('meals',this)">Meals</button>
+    <button class="fp" onclick="setFilter('other',this)">Other</button>
+  </div>
+  <div class="card" id="hist-list"></div>
+</div>
+
+<!-- SCAN -->
+<div class="pg" id="pg-scan">
+  <div class="phdr">Scan receipt</div>
+  <p style="font-size:14px;color:var(--muted);margin:-10px 0 16px">AI reads your bill and fills in the details</p>
+  <div class="uz" onclick="document.getElementById('fi').click()">
+    <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+    <div style="font-size:17px;font-weight:700;color:var(--text);margin-bottom:5px">Tap to upload receipt</div>
+    <div style="font-size:14px;color:var(--muted)">Photo, gallery, or PDF</div>
+  </div>
+  <input type="file" id="fi" accept="image/*,application/pdf" style="display:none" onchange="handleFile(this)">
+  <div id="scan-res"></div>
+</div>
+
+<!-- GUIDE -->
+<div class="pg" id="pg-guide">
+  <div class="phdr">Your tax guide</div>
+  <div class="card"><div class="ct">Weekly checklist</div><div id="wk-chk"></div><button class="btn btn-o" onclick="resetChecks()">Reset for next week</button></div>
+  <div class="card"><div class="ct">Deduction rules</div><div id="ded-rules"></div></div>
+  <div class="card"><div class="ct">ATO requirements</div><div id="ato-reqs"></div></div>
+</div>
+
+<!-- SETTINGS -->
+<div class="pg" id="pg-settings">
+  <div class="phdr">Settings</div>
+
+  <!-- Supabase Connection -->
+  <div class="card">
+    <div class="ct">Supabase connection</div>
+    <div id="supa-status" style="margin-bottom:14px"></div>
+    <div class="fg">
+      <label>Project URL</label>
+      <input type="url" id="supa-url" placeholder="https://xxxxxxxxxxxx.supabase.co" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+    </div>
+    <div class="fg">
+      <label>Anon / public key</label>
+      <input type="password" id="supa-key" placeholder="eyJhbGci..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+      <div class="inote" style="margin-top:6px">Found in: Supabase → Project Settings → API → Project API keys</div>
+    </div>
+    <button class="btn" onclick="connectSupabase()">Connect &amp; sync</button>
+    <button class="btn btn-o" onclick="disconnectSupabase()">Disconnect</button>
+  </div>
+
+  <!-- Setup instructions -->
+  <div class="card">
+    <div class="ct">How to set up Supabase</div>
+    <div style="font-size:13px;color:var(--muted);line-height:1.8">
+      <strong style="color:var(--text)">1.</strong> Go to <strong style="color:var(--g)">supabase.com</strong> → create a free account<br>
+      <strong style="color:var(--text)">2.</strong> Create a new project<br>
+      <strong style="color:var(--text)">3.</strong> Go to <strong style="color:var(--text)">SQL Editor</strong> → paste &amp; run the SQL from <code style="background:var(--bg);padding:2px 6px;border-radius:4px">supabase-setup.sql</code><br>
+      <strong style="color:var(--text)">4.</strong> Go to <strong style="color:var(--text)">Project Settings → API</strong> → copy URL and anon key<br>
+      <strong style="color:var(--text)">5.</strong> Paste them above and tap Connect
+    </div>
+  </div>
+
+  <!-- Device ID -->
+  <div class="card">
+    <div class="ct">Device info</div>
+    <div class="set-row">
+      <div><div class="set-label">Device ID</div><div class="set-sub" id="dev-id-display" style="font-family:monospace;font-size:11px"></div></div>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">This ID links your data in Supabase. To access your data on another device, copy this ID and save it somewhere safe.</div>
+  </div>
+
+  <!-- Danger zone -->
+  <div class="card" style="border-color:#FCEBEB">
+    <div class="ct" style="color:var(--danger)">Danger zone</div>
+    <button class="btn btn-r" onclick="clearAllData()">Clear all local data</button>
+    <div style="font-size:12px;color:var(--muted);margin-top:10px">This only clears data on this device. Supabase data is kept.</div>
+  </div>
+</div>
+
+<script>
+const T={
+  income:    {label:'Income',     bg:'#EAF3DE',tc:'#27500A',sc:'#3B6D11'},
+  sampling:  {label:'Sampling',   bg:'#E6F1FB',tc:'#0C447C',sc:'#185FA5'},
+  homeoffice:{label:'Home office',bg:'#EEEDFE',tc:'#3C3489',sc:'#534AB7'},
+  travel:    {label:'Travel',     bg:'#FAEEDA',tc:'#633806',sc:'#854F0B'},
+  meals:     {label:'Meals',      bg:'#FBEAF0',tc:'#72243E',sc:'#993556'},
+  other:     {label:'Other',      bg:'#F1EFE8',tc:'#444441',sc:'#5F5E5A'}
+};
+const TGTS={sampling:2000,homeoffice:2600,travel:1760,meals:500,other:600};
+const WEEKLY=['Log all Amway income received','Photo and save all expense receipts','Log prospect coffees — who, date, amount','Record sampling given out this week','Log home office hours worked','Log Amway travel trips and km','Note any parking paid at meetings','Check business bank account'];
+const RULES=[
+  {init:'SMP',bg:'#E6F1FB',tc:'#0C447C',title:'Sampling',text:'Document recipient name, product, date, business purpose. Personal-use 100PV not deductible — only samples to genuine prospects.'},
+  {init:'HO', bg:'#EEEDFE',tc:'#3C3489',title:'Home office — 67¢/hr',text:'ATO fixed rate. Keep a weekly diary of Amway hours worked from home. A phone note is fine.'},
+  {init:'KM', bg:'#FAEEDA',tc:'#633806',title:'Travel — 88¢/km',text:'Max 5,000km/yr. Log date, from/to, purpose, km. Parking is a separate claimable cost on top.'},
+  {init:'EAT',bg:'#FBEAF0',tc:'#72243E',title:'Prospect coffees — 50%',text:'Record who you met and business purpose. 50% rule applies. Team outings with downline are NOT deductible.'},
+  {init:'TEL',bg:'#F1EFE8',tc:'#444441',title:'Phone & internet',text:'Business-use % only. Keep a 4-week usage diary. Typically 30–40% for active IBOs.'},
+  {init:'BNK',bg:'#EAF3DE',tc:'#27500A',title:'Business bank account',text:'Dedicated account for all Amway in/out. Simplifies your return and is your best audit protection.'}
+];
+const ATO=[
+  {init:'$82',bg:'#FCEBEB',tc:'#791F1F',title:'Receipts over $82.50',text:'Bank statement alone not sufficient — you must have the actual receipt for expenses above this.'},
+  {init:'5YR',bg:'#FAEEDA',tc:'#633806',title:'Keep records 5 years',text:'From lodgment date. Digital receipt photos are fully accepted.'},
+  {init:'LOG',bg:'#E6F1FB',tc:'#0C447C',title:'Home office diary',text:'Must show dates and hours you worked on Amway from home. Weekly entries fine.'},
+  {init:'ABN',bg:'#EEEDFE',tc:'#3C3489',title:'Keep ABN active',text:'Required to receive Amway bonuses and claim deductions. Do not cancel it.'},
+  {init:'TIP',bg:'#EAF3DE',tc:'#27500A',title:'Aim for small profit',text:'Exactly $0 profit every year triggers ATO scrutiny. $500–$1,000 profit looks genuine.'}
+];
+
+// State
+let S={entries:[],checks:{}};
+let curType=null,curFilter='all';
+let supabaseClient=null;
+let isSyncing=false;
+
+// Device ID
+function getDeviceId(){
+  let id=localStorage.getItem('amway-device-id');
+  if(!id){id='dev-'+Date.now()+'-'+Math.random().toString(36).substr(2,9);localStorage.setItem('amway-device-id',id);}
+  return id;
+}
+
+// ─── SUPABASE ───────────────────────────────────
+function initSupabase(){
+  const url=localStorage.getItem('supa-url');
+  const key=localStorage.getItem('supa-key');
+  if(url&&key){
+    try{
+      supabaseClient=window.supabase.createClient(url,key);
+      return true;
+    }catch(e){supabaseClient=null;return false;}
+  }
+  return false;
+}
+
+async function syncFromSupabase(){
+  if(!supabaseClient)return false;
+  try{
+    const{data,error}=await supabaseClient.from('amway_data').select('data').eq('device_id',getDeviceId()).single();
+    if(error&&error.code!=='PGRST116')throw error;
+    if(data&&data.data){S={entries:[],checks:{},...data.data};saveLocal();}
+    return true;
+  }catch(e){console.error('Sync error',e);return false;}
+}
+
+async function syncToSupabase(){
+  if(!supabaseClient||isSyncing)return;
+  isSyncing=true;
+  try{
+    await supabaseClient.from('amway_data').upsert({device_id:getDeviceId(),data:S},{onConflict:'device_id'});
+  }catch(e){console.error('Save error',e);}
+  isSyncing=false;
+}
+
+async function connectSupabase(){
+  const url=document.getElementById('supa-url').value.trim();
+  const key=document.getElementById('supa-key').value.trim();
+  if(!url||!key){alert('Please enter both the URL and key.');return;}
+  document.getElementById('supa-status').innerHTML='<div class="sync-bar off"><div class="sync-dot"></div>Connecting...</div>';
+  try{
+    supabaseClient=window.supabase.createClient(url,key);
+    const{error}=await supabaseClient.from('amway_data').select('device_id').limit(1);
+    if(error&&error.code!=='PGRST116')throw error;
+    localStorage.setItem('supa-url',url);
+    localStorage.setItem('supa-key',key);
+    const synced=await syncFromSupabase();
+    if(synced)await syncToSupabase();
+    renderSettingsStatus();
+    renderHome();
+    alert('Connected! Your data is now synced to Supabase.');
+  }catch(e){
+    supabaseClient=null;
+    document.getElementById('supa-status').innerHTML='<div class="sync-bar err"><div class="sync-dot"></div>Connection failed. Check your URL and key.</div>';
+  }
+}
+
+function disconnectSupabase(){
+  if(!confirm('Disconnect Supabase? Your local data will be kept.'))return;
+  localStorage.removeItem('supa-url');localStorage.removeItem('supa-key');
+  supabaseClient=null;renderSettingsStatus();
+}
+
+function renderSettingsStatus(){
+  const connected=!!supabaseClient;
+  const url=localStorage.getItem('supa-url')||'';
+  const shortUrl=url?url.replace('https://','').split('.')[0]:'';
+  document.getElementById('supa-status').innerHTML=connected
+    ?`<div class="sync-bar ok"><div class="sync-dot"></div>Connected to ${shortUrl}.supabase.co — data syncing</div>`
+    :`<div class="sync-bar off"><div class="sync-dot"></div>Not connected — using local storage only</div>`;
+  const urlEl=document.getElementById('supa-url');
+  const keyEl=document.getElementById('supa-key');
+  if(urlEl&&!urlEl.value&&url)urlEl.value=url;
+  document.getElementById('dev-id-display').textContent=getDeviceId();
+}
+
+// ─── DATA ────────────────────────────────────────
+function saveLocal(){try{localStorage.setItem('amway-tax-v2',JSON.stringify(S));}catch(e){}}
+async function saveAll(){saveLocal();await syncToSupabase();}
+
+async function loadData(){
+  try{const r=localStorage.getItem('amway-tax-v2');if(r)S=JSON.parse(r);}catch(e){}
+  if(supabaseClient)await syncFromSupabase();
+  renderAll();
+}
+
+// ─── NAV ─────────────────────────────────────────
+function goTo(pg,btn){
+  document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('on'));
+  document.getElementById('pg-'+pg).classList.add('on');
+  btn.classList.add('on');
+  window.scrollTo(0,0);
+  if(pg==='home')renderHome();
+  if(pg==='history')renderHist();
+  if(pg==='guide')renderGuide();
+  if(pg==='settings')renderSettings();
+  if(pg==='add'){curType=null;document.getElementById('form-area').innerHTML='';document.querySelectorAll('.tb').forEach(b=>b.classList.remove('on'));}
+}
+
+// ─── HELPERS ─────────────────────────────────────
+function fmt(n){return '$'+Math.abs(parseFloat(n)||0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
+function tod(){return new Date().toISOString().split('T')[0];}
+function claimable(e){
+  if(e.type==='income')return 0;
+  if(e.type==='homeoffice')return parseFloat(e.hours||0)*0.67;
+  if(e.type==='travel')return parseFloat(e.km||0)*0.88+parseFloat(e.parking||0);
+  if(e.type==='meals')return parseFloat(e.amount||0)*0.5;
+  return parseFloat(e.amount||0);
+}
+function totals(){
+  let inc=0,ded={sampling:0,homeoffice:0,travel:0,meals:0,other:0};
+  S.entries.forEach(e=>{
+    if(e.type==='income')inc+=parseFloat(e.amount||0);
+    else{const k=ded[e.type]!==undefined?e.type:'other';ded[k]+=claimable(e);}
+  });
+  return{inc,ded,td:Object.values(ded).reduce((a,b)=>a+b,0)};
+}
+
+const ISVG={
+  income:`<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2"/>`,
+  sampling:`<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 3v4M8 3v4"/>`,
+  homeoffice:`<path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/>`,
+  travel:`<path d="M5 12h14M12 5l7 7-7 7"/>`,
+  meals:`<path d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z"/>`,
+  other:`<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>`
+};
+
+function entHtml(e,del){
+  const t=T[e.type]||T.other,cl=claimable(e),isInc=e.type==='income';
+  const amt=isInc?parseFloat(e.amount||0):cl;
+  const sub=e.type==='homeoffice'?(e.hours||0)+' hrs'
+    :e.type==='travel'?(e.km||0)+' km'+(parseFloat(e.parking||0)>0?' + parking':'')
+    :e.type==='meals'?'50% = '+fmt(cl)
+    :e.type==='sampling'?(e.recipient||''):(e.category||'');
+  return`<div class="ent">
+    <div class="ei" style="background:${t.bg}"><svg viewBox="0 0 24 24" style="stroke:${t.sc}">${ISVG[e.type]||ISVG.other}</svg></div>
+    <div class="eb"><div class="etl">${e.desc||t.label}</div><div class="esb">${e.date||''}${sub?' · '+sub:''}</div></div>
+    <div class="er"><div class="ea" style="color:${isInc?'#1E6B3C':'#185FA5'}">${isInc?'+':'-'}${fmt(amt)}</div></div>
+    ${del?`<div class="edel" onclick="delEnt('${e.id}')">×</div>`:''}
+  </div>`;
+}
+
+// ─── RENDER HOME ─────────────────────────────────
+function renderHome(){
+  const{inc,ded,td}=totals();const net=inc-td;
+  document.getElementById('h-inc').textContent=fmt(inc);
+  document.getElementById('h-ded').textContent=fmt(td);
+  const ne=document.getElementById('h-net');ne.textContent=(net<0?'-':'')+fmt(Math.abs(net));ne.className='sv '+(net>0?'rd':'gn');
+  document.getElementById('h-tax').textContent=fmt(net>0?net*0.30:0);
+  const end=new Date('2025-06-30'),now=new Date(),days=Math.max(0,Math.ceil((end-now)/86400000));
+  document.getElementById('fy-days').textContent=days>0?days+' days left':'FY ended';
+  const connected=!!supabaseClient;
+  document.getElementById('sync-status').innerHTML=connected
+    ?`<div class="sync-bar ok" style="margin-bottom:14px"><div class="sync-dot"></div>Syncing to Supabase</div>`
+    :`<div class="sync-bar off" style="margin-bottom:14px"><div class="sync-dot"></div>Local only — connect Supabase in Settings</div>`;
+  document.getElementById('ded-prog').innerHTML=Object.entries(ded).map(([type,amt])=>{
+    const tgt=TGTS[type]||500,pct=Math.min(100,(amt/tgt)*100);
+    return`<div style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;font-size:13px">
+        <span style="color:var(--muted)">${T[type].label}</span>
+        <span style="color:var(--text);font-weight:600">${fmt(amt)}<span style="font-weight:400;color:var(--muted)"> / ${fmt(tgt)}</span></span>
+      </div>
+      <div class="pb"><div class="pbf${pct<40?' lo':''}" style="width:${pct.toFixed(0)}%"></div></div>
+    </div>`;
+  }).join('');
+  const rec=[...S.entries].reverse().slice(0,5);
+  document.getElementById('h-recent').innerHTML=rec.length?rec.map(e=>entHtml(e,false)).join(''):'<div class="empty">No entries yet.<br>Tap Add to get started.</div>';
+}
+
+// ─── HISTORY ─────────────────────────────────────
+function renderHist(){
+  let ents=[...S.entries].reverse();
+  if(curFilter!=='all')ents=ents.filter(e=>e.type===curFilter);
+  document.getElementById('hist-list').innerHTML=ents.length?ents.map(e=>entHtml(e,true)).join(''):'<div class="empty">No entries found.</div>';
+}
+function setFilter(f,btn){curFilter=f;document.querySelectorAll('.fp').forEach(b=>b.classList.remove('on'));btn.classList.add('on');renderHist();}
+async function delEnt(id){
+  if(!confirm('Delete this entry?'))return;
+  S.entries=S.entries.filter(e=>e.id!==id);
+  await saveAll();renderHist();renderHome();
+}
+
+// ─── ADD FORM ─────────────────────────────────────
+function selType(type,btn){
+  curType=type;document.querySelectorAll('.tb').forEach(b=>b.classList.remove('on'));btn.classList.add('on');
+  buildForm(type);
+  setTimeout(()=>document.getElementById('form-area').scrollIntoView({behavior:'smooth',block:'start'}),100);
+}
+
+function buildForm(t){
+  const c=document.getElementById('form-area');
+  const dt=`<div class="fg"><label>Date</label><input type="date" id="f-date" value="${tod()}"></div>`;
+  const ds=(ph='Description')=>`<div class="fg"><label>Description</label><input type="text" id="f-desc" placeholder="${ph}" autocomplete="off"></div>`;
+  let h='';
+  if(t==='income')
+    h=`${dt}${ds('e.g. July PV bonus')}
+    <div class="fg"><label>Type</label><select id="f-sub"><option>Performance Bonus</option><option>Retail Profit</option><option>Leadership Bonus</option><option>Other</option></select></div>
+    <div class="fg"><label>Amount ($)</label><input type="number" id="f-amount" placeholder="0.00" min="0" step="0.01" inputmode="decimal"></div>`;
+  else if(t==='sampling')
+    h=`${dt}
+    <div class="fg"><label>Recipient name</label><input type="text" id="f-recip" placeholder="e.g. John Smith" autocomplete="off"></div>
+    ${ds('Product given')}
+    <div class="fg"><label>Business purpose</label><input type="text" id="f-purp" placeholder="e.g. Prospect — met at gym" autocomplete="off"></div>
+    <div class="fg"><label>Product cost ($)</label><input type="number" id="f-amount" placeholder="0.00" min="0" step="0.01" inputmode="decimal"></div>`;
+  else if(t==='homeoffice')
+    h=`${dt}${ds('e.g. LinkedIn outreach, team Zoom')}
+    <div class="fg"><label>Hours worked</label><input type="number" id="f-hrs" placeholder="e.g. 1.5" min="0" step="0.5" oninput="upHO()" inputmode="decimal"></div>
+    <div class="cn" id="ho-cn">ATO rate: 67¢/hr — enter hours to see deduction</div>`;
+  else if(t==='travel')
+    h=`${dt}
+    <div class="fr">
+      <div class="fg"><label>From</label><input type="text" id="f-from" placeholder="Home" autocomplete="off"></div>
+      <div class="fg"><label>To</label><input type="text" id="f-to" placeholder="Destination" autocomplete="off"></div>
+    </div>
+    <div class="fg"><label>Purpose</label><input type="text" id="f-purp" placeholder="e.g. Prospect meeting" autocomplete="off"></div>
+    <div class="fr">
+      <div class="fg"><label>Km</label><input type="number" id="f-km" placeholder="0" min="0" oninput="upTR()" inputmode="decimal"></div>
+      <div class="fg"><label>Parking ($)</label><input type="number" id="f-park" placeholder="0.00" min="0" step="0.01" oninput="upTR()" inputmode="decimal"></div>
+    </div>
+    <div class="cn" id="tr-cn">88¢/km + parking — enter km to see deduction</div>`;
+  else if(t==='meals')
+    h=`${dt}
+    <div class="fg"><label>Who did you meet?</label><input type="text" id="f-who" placeholder="e.g. John Smith — prospect" autocomplete="off"></div>
+    <div class="fg"><label>Business purpose</label><input type="text" id="f-purp" placeholder="e.g. Qualify as IBO" autocomplete="off"></div>
+    <div class="fg"><label>Total bill ($)</label><input type="number" id="f-amount" placeholder="0.00" min="0" step="0.01" oninput="upML()" inputmode="decimal"></div>
+    <div class="cn" id="ml-cn">50% ATO rule — enter amount to see claimable</div>
+    <div class="wnote">Team outings with your downline are NOT deductible</div>`;
+  else
+    h=`${dt}${ds('e.g. Phone bill July — 35% business')}
+    <div class="fg"><label>Category</label><select id="f-cat"><option>Phone & Internet</option><option>Training & Events</option><option>Marketing & Stationery</option><option>Registration Fees</option><option>Other</option></select></div>
+    <div class="fg"><label>Claimable amount ($)</label><input type="number" id="f-amount" placeholder="0.00" min="0" step="0.01" inputmode="decimal"></div>
+    <div class="inote">Enter the business-use portion only (e.g. 35% of your phone bill)</div>`;
+  c.innerHTML=`<div class="card">${h}<button class="btn" onclick="saveEnt()">Save entry</button></div>`;
+}
+
+function upHO(){const h=parseFloat(document.getElementById('f-hrs')?.value||0);document.getElementById('ho-cn').textContent=h>0?`Deduction: ${fmt(h*0.67)} (${h} hrs × $0.67)`:'ATO rate: 67¢/hr';}
+function upTR(){const k=parseFloat(document.getElementById('f-km')?.value||0),p=parseFloat(document.getElementById('f-park')?.value||0);document.getElementById('tr-cn').textContent=k>0?`Deduction: ${fmt(k*0.88+p)} (${k}km × $0.88${p>0?' + '+fmt(p)+' parking':''})`:'88¢/km + parking';}
+function upML(){const a=parseFloat(document.getElementById('f-amount')?.value||0);document.getElementById('ml-cn').textContent=a>0?`Claimable: ${fmt(a*0.5)} (50% of ${fmt(a)})`:'50% ATO rule';}
+
+async function saveEnt(){
+  const date=document.getElementById('f-date')?.value||'';
+  const desc=document.getElementById('f-desc')?.value||document.getElementById('f-to')?.value||T[curType].label;
+  const e={id:Date.now().toString(),type:curType,date,desc};
+  if(curType==='income'){e.amount=document.getElementById('f-amount')?.value||0;e.subtype=document.getElementById('f-sub')?.value;}
+  else if(curType==='sampling'){e.amount=document.getElementById('f-amount')?.value||0;e.recipient=document.getElementById('f-recip')?.value;e.purpose=document.getElementById('f-purp')?.value;}
+  else if(curType==='homeoffice'){e.hours=document.getElementById('f-hrs')?.value||0;}
+  else if(curType==='travel'){e.km=document.getElementById('f-km')?.value||0;e.parking=document.getElementById('f-park')?.value||0;e.from=document.getElementById('f-from')?.value;e.purpose=document.getElementById('f-purp')?.value;}
+  else if(curType==='meals'){e.amount=document.getElementById('f-amount')?.value||0;e.who=document.getElementById('f-who')?.value;e.purpose=document.getElementById('f-purp')?.value;}
+  else{e.amount=document.getElementById('f-amount')?.value||0;e.category=document.getElementById('f-cat')?.value;}
+  S.entries.push(e);await saveAll();
+  document.getElementById('form-area').innerHTML=`<div class="suc"><div class="sic"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div><div style="font-size:18px;font-weight:700;color:var(--text)">Saved</div><div style="font-size:14px;color:var(--muted);margin-top:6px">${T[curType].label} added${supabaseClient?' · synced to cloud':''}</div></div>`;
+  document.querySelectorAll('.tb').forEach(b=>b.classList.remove('on'));curType=null;
+  setTimeout(()=>{document.getElementById('form-area').innerHTML='';},1600);
+}
+
+// ─── SCAN ─────────────────────────────────────────
+async function handleFile(input){
+  const file=input.files[0];if(!file)return;
+  const res=document.getElementById('scan-res');
+  res.innerHTML='<div class="spin"></div><p style="text-align:center;font-size:14px;color:var(--muted);margin-top:8px">Reading your receipt...</p>';
+  const reader=new FileReader();
+  reader.onload=async ev=>{
+    const b64=ev.target.result.split(',')[1],mime=file.type||'image/jpeg',isPdf=mime==='application/pdf';
+    const imgTag=isPdf?'':`<img src="${ev.target.result}" class="ip">`;
+    try{
+      const content=isPdf
+        ?[{type:'document',source:{type:'base64',media_type:'application/pdf',data:b64}},{type:'text',text:'Extract from this receipt. Return ONLY valid JSON no markdown: {"date":"YYYY-MM-DD","merchant":"store name","total":0.00,"category":"sampling|travel|meals|other","description":"what was purchased","notes":"why tax relevant"}'}]
+        :[{type:'image',source:{type:'base64',media_type:mime,data:b64}},{type:'text',text:'Extract from this receipt. Return ONLY valid JSON no markdown: {"date":"YYYY-MM-DD","merchant":"store name","total":0.00,"category":"sampling|travel|meals|other","description":"what was purchased","notes":"why tax relevant"}'}];
+      const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:500,messages:[{role:'user',content}]})});
+      const d=await r.json();
+      const txt=d.content?.find(b=>b.type==='text')?.text||'{}';
+      let ex={};try{ex=JSON.parse(txt.replace(/```json|```/g,'').trim());}catch(er){}
+      res.innerHTML=`${imgTag}<div class="aibox">
+        <div class="ait">AI extracted — review before saving</div>
+        <div class="fg"><label>Date</label><input type="date" id="sc-d" value="${ex.date||tod()}"></div>
+        <div class="fg"><label>Description</label><input type="text" id="sc-ds" value="${ex.description||ex.merchant||''}"></div>
+        <div class="fg"><label>Category</label><select id="sc-c">
+          <option value="sampling" ${ex.category==='sampling'?'selected':''}>Sampling</option>
+          <option value="travel" ${ex.category==='travel'?'selected':''}>Travel</option>
+          <option value="meals" ${ex.category==='meals'?'selected':''}>Meals (50% rule)</option>
+          <option value="other" ${!ex.category||ex.category==='other'?'selected':''}>Other expense</option>
+        </select></div>
+        <div class="fg"><label>Amount ($)</label><input type="number" id="sc-a" value="${ex.total||''}" step="0.01" min="0" inputmode="decimal"></div>
+        <div class="fg"><label>Notes</label><input type="text" id="sc-n" value="${ex.notes||''}"></div>
+        <button class="btn" onclick="saveScanned()">Save to tracker</button>
+      </div>`;
+    }catch(err){res.innerHTML='<p style="text-align:center;padding:20px;color:var(--danger);font-size:14px">Could not read receipt. Try a clearer photo.</p>';}
+  };
+  reader.readAsDataURL(file);
+}
+
+async function saveScanned(){
+  S.entries.push({id:Date.now().toString(),type:document.getElementById('sc-c').value,date:document.getElementById('sc-d').value,desc:document.getElementById('sc-ds').value,amount:document.getElementById('sc-a').value,notes:document.getElementById('sc-n').value});
+  await saveAll();
+  document.getElementById('scan-res').innerHTML='<div class="suc"><div class="sic"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div><div style="font-size:18px;font-weight:700;color:var(--text)">Receipt saved</div></div>';
+  document.getElementById('fi').value='';
+}
+
+// ─── GUIDE ────────────────────────────────────────
+function renderGuide(){
+  document.getElementById('wk-chk').innerHTML=WEEKLY.map((t,i)=>{
+    const d=!!S.checks[i];
+    return`<div class="wc" onclick="togChk(${i})"><div class="cb ${d?'ck':''}"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div><span class="wct ${d?'dk':''}">${t}</span></div>`;
+  }).join('');
+  document.getElementById('ded-rules').innerHTML=RULES.map(r=>`<div class="tr"><div class="td" style="background:${r.bg};color:${r.tc}">${r.init}</div><div style="flex:1;min-width:0"><div class="tt">${r.title}</div><div class="tx">${r.text}</div></div></div>`).join('');
+  document.getElementById('ato-reqs').innerHTML=ATO.map(r=>`<div class="tr"><div class="td" style="background:${r.bg};color:${r.tc}">${r.init}</div><div style="flex:1;min-width:0"><div class="tt">${r.title}</div><div class="tx">${r.text}</div></div></div>`).join('');
+}
+
+async function togChk(i){S.checks[i]=!S.checks[i];await saveAll();renderGuide();}
+async function resetChecks(){S.checks={};await saveAll();renderGuide();}
+
+// ─── SETTINGS ─────────────────────────────────────
+function renderSettings(){renderSettingsStatus();}
+
+async function clearAllData(){
+  if(!confirm('Clear all local data? This cannot be undone.'))return;
+  S={entries:[],checks:{}};saveLocal();renderHome();
+  alert('Local data cleared.');
+}
+
+function renderAll(){renderHome();renderGuide();}
+
+// ─── INIT ─────────────────────────────────────────
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+
+initSupabase();
+loadData();
+</script>
+</body>
+</html>
